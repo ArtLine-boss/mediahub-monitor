@@ -33,8 +33,14 @@ jobs:
         id: check
         env:
           FORCE_DOWN: ${{ inputs.force_down }}
+          ORIGIN_IP: ${{ secrets.ORIGIN_IP }}
         run: |
           set +e
+
+          if [ -z "$ORIGIN_IP" ]; then
+            echo "::error::Секрет ORIGIN_IP не задан: Settings → Secrets and variables → Actions"
+            exit 1
+          fi
 
           site=$(curl -sS -o /tmp/site.html -w '%{http_code}' --max-time 20 \
             "https://mediahubpro.ru/?nocache=$RANDOM" || echo ERR)
@@ -44,7 +50,7 @@ jobs:
 
           # heartbeat читаем напрямую с origin, в обход Cloudflare
           health=$(curl -sS --max-time 20 \
-            --resolve "mediahubpro.ru:443:ORIGIN_IP" \
+            --resolve "mediahubpro.ru:443:$ORIGIN_IP" \
             "https://mediahubpro.ru/health.txt?nocache=$RANDOM" || echo ERR)
 
           now=$(date +%s)
